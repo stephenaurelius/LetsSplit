@@ -122,7 +122,7 @@ class SplitViewModel(app: Application) : AndroidViewModel(app) {
                 showPeopleDialog = false,
                 bill = s.bill.copy(
                     people = people,
-                    items = s.bill.items.map { it.copy(assignees = it.assignees intersect valid) },
+                    items = s.bill.items.map { it.copy(assignees = it.assignees intersect valid, units = it.units.filterKeys { k -> k in valid }) },
                 ),
             )
         }
@@ -134,8 +134,18 @@ class SplitViewModel(app: Application) : AndroidViewModel(app) {
         if (item.id != itemId) item
         else item.copy(
             assignees = if (personId in item.assignees) item.assignees - personId
-            else item.assignees + personId
+            else item.assignees + personId,
+            units = item.units - personId,
         )
+    }
+
+    fun setUnits(itemId: Long, personId: Int, units: Int) = updateItems { item ->
+        if (item.id != itemId) item
+        else {
+            // Once units are customised, every assignee gets an explicit value
+            val base = item.assignees.associateWith { item.weightOf(it) }
+            item.copy(units = base + (personId to units.coerceIn(1, 999)))
+        }
     }
 
     fun toggleEveryone(itemId: Long) {

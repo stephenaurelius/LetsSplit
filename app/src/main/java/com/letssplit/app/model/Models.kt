@@ -19,7 +19,11 @@ data class BillItem(
     val price: Double,
     val assignees: Set<Int> = emptySet(),
     val qty: Int = 1,
+    /** Units each person had (personId -> units). Missing people count as 1, so an empty map is an equal split. */
+    val units: Map<Int, Int> = emptyMap(),
 ) {
+    fun weightOf(personId: Int): Int = (units[personId] ?: 1).coerceAtLeast(1)
+    val hasCustomUnits: Boolean get() = qty > 1 && units.isNotEmpty()
     val unitPrice: Double get() = if (qty > 1) price / qty else price
     val label: String get() = if (qty > 1) "${qty}x $name" else name
 }

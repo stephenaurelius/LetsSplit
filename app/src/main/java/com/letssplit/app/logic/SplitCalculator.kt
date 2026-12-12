@@ -36,8 +36,16 @@ object SplitCalculator {
             val who = item.assignees.filter { it in ids }
             if (who.isEmpty()) continue
             assignedTotal += item.price
-            val each = item.price / who.size
-            who.forEach { pid -> lines.getValue(pid).add(ShareLine(item.label, each, who.size)) }
+            if (item.hasCustomUnits) {
+                val totalUnits = who.sumOf { item.weightOf(it) }
+                who.forEach { pid ->
+                    val w = item.weightOf(pid)
+                    lines.getValue(pid).add(ShareLine("${w}x ${item.name}", item.price * w / totalUnits, 1))
+                }
+            } else {
+                val each = item.price / who.size
+                who.forEach { pid -> lines.getValue(pid).add(ShareLine(item.label, each, who.size)) }
+            }
         }
 
         val chargesTotal = bill.charges.sumOf { it.amount }

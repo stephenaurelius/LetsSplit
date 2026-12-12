@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -152,6 +153,7 @@ fun ItemsScreen(vm: SplitViewModel, onBack: () -> Unit, onDone: () -> Unit) {
                     currency = cur,
                     onToggle = { pid -> vm.toggleAssignee(item.id, pid) },
                     onEveryone = { vm.toggleEveryone(item.id) },
+                onUnits = { pid, u -> vm.setUnits(item.id, pid, u) },
                     onEdit = { itemDialog = item },
                 )
             }
@@ -270,6 +272,7 @@ private fun ItemCard(
     currency: AppCurrency,
     onToggle: (Int) -> Unit,
     onEveryone: () -> Unit,
+    onUnits: (Int, Int) -> Unit,
     onEdit: () -> Unit,
 ) {
     SoftCard {
@@ -293,7 +296,7 @@ private fun ItemCard(
             )
         }
         val n = item.assignees.size
-        if (n > 1) {
+        if (n > 1 && !item.hasCustomUnits) {
             Text(
                 "Split $n ways · ${Money.format(item.price / n, decimals, currency)} each",
                 style = MaterialTheme.typography.labelMedium,
@@ -320,6 +323,29 @@ private fun ItemCard(
                     color = MaterialTheme.colorScheme.primary,
                     onClick = onEveryone,
                 )
+            }
+        }
+        if (item.qty > 1 && n > 0) {
+            Spacer(Modifier.height(8.dp))
+            val assigned = item.assignees.sumOf { item.weightOf(it) }
+            Text(
+                if (item.units.isEmpty()) "Shared equally. Use + / - to set how many each person had."
+                else "$assigned of ${item.qty} units assigned",
+                style = MaterialTheme.typography.labelMedium,
+                color = if (item.units.isNotEmpty() && assigned != item.qty) Warning else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            people.filter { it.id in item.assignees }.forEach { person ->
+                val w = item.weightOf(person.id)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(person.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { onUnits(person.id, w - 1) }, enabled = w > 1) {
+                        Icon(Icons.Rounded.Remove, "Fewer")
+                    }
+                    Text("$w", style = MaterialTheme.typography.titleMedium)
+                    IconButton(onClick = { onUnits(person.id, w + 1) }) {
+                        Icon(Icons.Rounded.Add, "More")
+                    }
+                }
             }
         }
     }
