@@ -1,10 +1,10 @@
-# Let's Split
+﻿# Let's Split
 
 A minimalist Android app for splitting a bill: pick the currency, scan the receipt, tag who had what, and share each person's total. Tax and service charges are detected automatically and split fairly.
 
 ## Download
 
-Download **[LetsSplit.apk](LetsSplit.apk)**, open it on your Android phone (8.0+), and allow "Install unknown apps" if asked.
+Download **[LetsSplit.apk](https://github.com/stephenaurelius/LetsSplit/releases/latest/download/LetsSplit.apk)** (also on the [Releases page](https://github.com/stephenaurelius/LetsSplit/releases)), open it on your Android phone (8.0+), and allow "Install unknown apps" if asked.
 
 ## Features
 
