@@ -70,7 +70,7 @@ class SplitViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val result = ReceiptScanner.read(getApplication(), uri, currency)
-                val items = result.items.map { BillItem(newId(), it.name, it.price) }
+                val items = result.items.map { BillItem(newId(), it.name, it.price, qty = it.qty) }
                 val charges = result.charges.map { Charge(newId(), it.name, it.amount) }
                 _state.value = SplitUiState(
                     bill = Bill(
@@ -146,9 +146,11 @@ class SplitViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun saveItem(id: Long?, name: String, price: Double) = updateBill { b ->
-        if (id == null) b.copy(items = b.items + BillItem(newId(), name, price))
-        else b.copy(items = b.items.map { if (it.id == id) it.copy(name = name, price = price) else it })
+    /** [unitPrice] is the price of one unit; the stored price is the line total. */
+    fun saveItem(id: Long?, name: String, unitPrice: Double, qty: Int) = updateBill { b ->
+        val total = unitPrice * qty
+        if (id == null) b.copy(items = b.items + BillItem(newId(), name, total, qty = qty))
+        else b.copy(items = b.items.map { if (it.id == id) it.copy(name = name, price = total, qty = qty) else it })
     }
 
     fun deleteItem(id: Long) = updateBill { b -> b.copy(items = b.items.filterNot { it.id == id }) }

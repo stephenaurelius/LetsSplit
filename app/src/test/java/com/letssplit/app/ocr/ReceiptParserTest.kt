@@ -230,4 +230,30 @@ class ReceiptParserTest {
         assertTrue(r.items.isEmpty())
         assertNull(r.total)
     }
+
+    @Test
+    fun quantityRowUnderItemName() {
+        val r = ReceiptParser.parse(
+            rows(
+                "Pacific Place", "Hakau 93.000", "3x @31.000", "Siomay 40.000", "12 items",
+                "Subtotal : 133.000", "Service Charge : 7.315", "PBJT : 14.032", "Grand Total : 154.347",
+            ),
+            AppCurrency.IDR,
+        )
+        assertEquals(listOf("Hakau", "Siomay"), r.items.map { it.name })
+        assertEquals(3, r.items[0].qty)
+        assertEquals(93000.0, r.items[0].price, 0.001)
+        assertEquals(1, r.items[1].qty)
+        assertEquals(2, r.charges.size)
+    }
+
+    @Test
+    fun printedUnitPriceIsMultiplied() {
+        val r = ReceiptParser.parse(
+            rows("Nasi Goreng 2 x 15.000", "Teh 8.000", "Subtotal 38.000", "Total 38.000"),
+            AppCurrency.IDR,
+        )
+        assertEquals(2, r.items[0].qty)
+        assertEquals(30000.0, r.items[0].price, 0.001)
+    }
 }

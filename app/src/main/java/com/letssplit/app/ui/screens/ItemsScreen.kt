@@ -221,12 +221,14 @@ fun ItemsScreen(vm: SplitViewModel, onBack: () -> Unit, onDone: () -> Unit) {
         EntryDialog(
             title = if (isNew) "Add item" else "Edit item",
             initialName = editing.name,
-            initialAmount = if (isNew) null else editing.price,
+            initialAmount = if (isNew) null else editing.unitPrice,
+            showQty = true,
+            initialQty = editing.qty,
             allowDiscount = false,
             currency = cur,
             onDismiss = { itemDialog = null },
-            onSave = { name, amount ->
-                vm.saveItem(if (isNew) null else editing.id, name, amount)
+            onSave = { name, amount, qty ->
+                vm.saveItem(if (isNew) null else editing.id, name, amount, qty)
                 itemDialog = null
             },
             onDelete = if (isNew) null else ({ vm.deleteItem(editing.id); itemDialog = null }),
@@ -242,7 +244,7 @@ fun ItemsScreen(vm: SplitViewModel, onBack: () -> Unit, onDone: () -> Unit) {
             allowDiscount = true,
             currency = cur,
             onDismiss = { chargeDialog = null },
-            onSave = { name, amount ->
+            onSave = { name, amount, _ ->
                 vm.saveCharge(if (isNew) null else editing.id, name, amount)
                 chargeDialog = null
             },
@@ -275,12 +277,19 @@ private fun ItemCard(
             Modifier.fillMaxWidth().clickable(onClick = onEdit).padding(vertical = 2.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            Text(item.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(item.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(12.dp))
             Text(
                 Money.format(item.price, decimals, currency),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+            )
+        }
+        if (item.qty > 1) {
+            Text(
+                "${Money.format(item.unitPrice, decimals, currency)} each",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         val n = item.assignees.size

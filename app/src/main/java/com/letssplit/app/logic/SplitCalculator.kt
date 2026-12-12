@@ -37,7 +37,7 @@ object SplitCalculator {
             if (who.isEmpty()) continue
             assignedTotal += item.price
             val each = item.price / who.size
-            who.forEach { pid -> lines.getValue(pid).add(ShareLine(item.name, each, who.size)) }
+            who.forEach { pid -> lines.getValue(pid).add(ShareLine(item.label, each, who.size)) }
         }
 
         val chargesTotal = bill.charges.sumOf { it.amount }

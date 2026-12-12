@@ -275,14 +275,18 @@ fun EntryDialog(
     allowDiscount: Boolean,
     currency: AppCurrency,
     onDismiss: () -> Unit,
-    onSave: (name: String, amount: Double) -> Unit,
+    onSave: (name: String, amount: Double, qty: Int) -> Unit,
+    showQty: Boolean = false,
+    initialQty: Int = 1,
     onDelete: (() -> Unit)?,
 ) {
     var name by remember { mutableStateOf(initialName) }
     var amountText by remember { mutableStateOf(initialAmount?.let { Money.plain(it) } ?: "") }
     var isDiscount by remember { mutableStateOf((initialAmount ?: 0.0) < 0) }
+    var qtyText by remember { mutableStateOf(initialQty.toString()) }
     val parsed = Money.parse(amountText, currency)?.let { kotlin.math.abs(it) }
-    val valid = name.isNotBlank() && parsed != null && parsed > 0
+    val qty = if (showQty) qtyText.toIntOrNull() else 1
+    val valid = name.isNotBlank() && parsed != null && parsed > 0 && qty != null && qty in 1..999
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -300,16 +304,34 @@ fun EntryDialog(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (showQty) {
+                    OutlinedTextField(
+                        value = qtyText,
+                        onValueChange = { qtyText = it.filter { c -> c.isDigit() }.take(3) },
+                        label = { Text("Quantity") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = { amountText = it.filter { c -> c.isDigit() || c == '.' || c == ',' } },
-                    label = { Text("Amount") },
+                    label = { Text(if (showQty) "Price each" else "Amount") },
                     prefix = { Text("${currency.symbol} ") },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (showQty && parsed != null && qty != null && qty > 1) {
+                    Text(
+                        "Total: ${Money.format(parsed * qty, currency.decimals > 0 || parsed != kotlin.math.floor(parsed), currency)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 if (allowDiscount) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("This is a discount", modifier = Modifier.weight(1f))
@@ -327,7 +349,7 @@ fun EntryDialog(
                 enabled = valid,
                 onClick = {
                     val v = parsed ?: return@TextButton
-                    onSave(name.trim(), if (allowDiscount && isDiscount) -v else v)
+                    onSave(name.trim(), if (allowDiscount && isDiscount) -v else v, qty ?: 1)
                 },
             ) { Text("Save") }
         },

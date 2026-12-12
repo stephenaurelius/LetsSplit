@@ -1,4 +1,4 @@
-﻿package com.letssplit.app.logic
+package com.letssplit.app.logic
 
 import android.content.Context
 import android.content.Intent

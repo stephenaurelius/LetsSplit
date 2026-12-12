@@ -1,4 +1,4 @@
-﻿# Let's Split
+# Let's Split
 
 A minimalist Android app for splitting a bill: pick the currency, scan the receipt, tag who had what, and share each person's total. Tax and service charges are detected automatically and split fairly.
 
@@ -13,6 +13,7 @@ Download **[LetsSplit.apk](https://github.com/stephenaurelius/LetsSplit/releases
 - **Main bill only**: store name, address, zip code, phone, date, table and order numbers are ignored; only the itemized section becomes items.
 - **Automatic tax, service charge and discounts**: PPN, PB1, VAT, tax, service/servis/svc and discounts are detected and added to the bill.
 - **Fair splitting**: each item can be shared by one or more people; tax, service and discounts are split in proportion to what each person ordered.
+- **Quantity**: lines like `Hakau 93.000` + `3x @31.000` (or `2 x 15.000`) are read as quantity and price. Each item has a Quantity field and a "price each"; the total is price x quantity. If no quantity is found it defaults to 1.
 - **Manual entry** and editing of any item, charge or name.
 - **Share** a WhatsApp-friendly summary, and **History** of saved bills.
 

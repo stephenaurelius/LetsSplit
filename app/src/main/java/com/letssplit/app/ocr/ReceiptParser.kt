@@ -18,7 +18,7 @@ import kotlin.math.max
 object ReceiptParser {
 
     data class Line(val text: String, val top: Int, val bottom: Int, val left: Int)
-    data class Item(val name: String, val price: Double)
+    data class Item(val name: String, val price: Double, val qty: Int = 1)
     data class ChargeLine(val name: String, val amount: Double)
     data class Result(val items: List<Item>, val charges: List<ChargeLine>, val total: Double?)
 
@@ -30,7 +30,12 @@ object ReceiptParser {
         Regex("""(\d{1,3})\s*[xX@]\s*(?:[Rr][Pp]\.?\s*|\p{Sc})?\s*[\d.,]+$""")
     private val AT_UNIT = Regex("""\s*@\s*(?:[Rr][Pp]\.?\s*|\p{Sc})?\s*[\d.,]+$""")
     private val NUMBER_TOKEN = Regex("""[\d.,]+""")
-    private val LEADING_QTY = Regex("""^\d{1,3}\s*[xX]?\s""")
+    private val LEADING_QTY_X = Regex("""^(\d{1,3})\s*[xX×](?!\p{L})\s*(?=\S)""")
+    private val LEADING_QTY_BARE = Regex("""^([1-9]\d?)\s+(?=\p{L}{3})""")
+    // "Nasi 2 x" before a unit price, e.g. "Nasi 2 x 15.000"
+    private val TRAILING_QTY_X = Regex("""(?<!\d)(\d{1,3})\s*[xX×]\s*(?:[Rr][Pp]\.?\s*|\p{Sc})?$""")
+    // A row holding only "3x @31.000" under an item name
+    private val QTY_ROW = Regex("""^(\d{1,3})\s*[xX×]\s*\S?\s*(?:[Rr][Pp]\.?\s*)?([\d.,]+)$""")
     private val WHITESPACE = Regex("""\s+""")
 
     private fun words(vararg w: String): List<Regex> =
@@ -66,7 +71,7 @@ object ReceiptParser {
     )
 
     private val TAX = words(
-        "tax", "pajak", "ppn", "pb1", "pb 1", "vat", "gst", "hst", "pst", "sales tax", "mwst", "iva", "tva"
+        "tax", "pajak", "pbjt", "ppn", "pb1", "pb 1", "vat", "gst", "hst", "pst", "sales tax", "mwst", "iva", "tva"
     )
     private val SERVICE = words("service", "servis", "svc", "layanan", "service charge", "gratuity")
     private val DISCOUNT = words("discount", "diskon", "disc", "promo", "voucher", "potongan")
@@ -102,6 +107,7 @@ object ReceiptParser {
         val header: Boolean,
         val zipLike: Boolean,
         val inclusive: Boolean,
+        val qty: Int = 1,
     )
     private class Scan(val entries: List<Entry>, val itemsHint: Int)
 
@@ -134,7 +140,7 @@ object ReceiptParser {
             for (i in start until end) {
                 val e = entries[i]
                 if (e.kind != Kind.ITEM || e.header) continue
-                items += Item(e.name, e.amount)
+                items += Item(e.name, e.amount, e.qty)
             }
         }
         val itemsSum = items.sumOf { it.price }
@@ -199,27 +205,56 @@ object ReceiptParser {
     private fun readEntries(lines: List<Line>, currency: AppCurrency): Scan {
         val entries = mutableListOf<Entry>()
         var pending: String? = null
+        var pendingQty = 1
         var hint = 0
 
         val rows = groupIntoRows(lines).map { it.replace(WHITESPACE, " ").trim() }.filter { it.isNotEmpty() }
         for (text in rows) {
+            val qtyRow = QTY_ROW.find(text)
+            if (qtyRow != null) {
+                val q = qtyRow.groupValues[1].toIntOrNull()
+                val unit = parseAmount(qtyRow.groupValues[2], currency)
+                if (q != null && q in 1..999 && unit != null) {
+                    val last = entries.lastOrNull()
+                    if (pending != null) pendingQty = q
+                    else if (last != null && last.kind == Kind.ITEM && !last.header) {
+                        // The printed price is normally the line total; if it equals the unit price, scale it
+                        val amount = if (q > 1 && abs(last.amount - unit) < 0.5) unit * q else last.amount
+                        entries[entries.lastIndex] = last.copy(qty = q, amount = amount)
+                    }
+                    continue
+                }
+            }
             val price = extractPrice(text, currency)
             if (price == null) {
                 // A name whose price might be on the next row
                 pending = if (letters(text) >= 2) text else null
+                pendingQty = 1
                 // Column header such as "Qty Item Price" marks where the items begin
                 if (pending != null && isItemsHeader(text)) hint = entries.size
                 continue
             }
 
             var base = text.substring(0, price.start).replace(currency.trailingRegex, "").trim()
+            var rowQty = 1
             if (letters(base) < 2) {
+                // Row is only "2x @15.000" or similar: the name came from the row above
+                val q = QTY_ROW.find("$base ${price.token}")?.groupValues?.get(1)?.toIntOrNull()
+                rowQty = q ?: pendingQty
                 base = pending ?: continue
             }
             pending = null
+            pendingQty = 1
 
             val kind = classify(base)
-            val name = if (kind == Kind.ITEM) cleanName(base, currency) else cleanLabel(base, currency)
+            var qty = rowQty
+            var amount = price.amount
+            val name = if (kind == Kind.ITEM) {
+                val parsed = cleanName(base, currency)
+                if (parsed.qty != null) qty = parsed.qty
+                if (parsed.priceIsUnit && qty > 1) amount = price.amount * qty
+                parsed.name
+            } else cleanLabel(base, currency)
             val plain = !price.token.contains('.') && !price.token.contains(',')
             val addressLike = ADDRESS_WORDS.any { it.containsMatchIn(base.lowercase()) } ||
                 (plain && LONG_DIGITS.matches(price.token)) ||
@@ -227,7 +262,8 @@ object ReceiptParser {
             entries += Entry(
                 kind = kind,
                 name = name,
-                amount = price.amount,
+                amount = amount,
+                qty = qty,
                 header = addressLike,
                 zipLike = plain && ZIP_LIKE.matches(price.token),
                 inclusive = INCLUSIVE.any { it.containsMatchIn(base.lowercase()) },
@@ -311,13 +347,22 @@ object ReceiptParser {
             .trimStart('*', '-', '.', '#', ' ')
             .trimEnd(':', '=', '-', '.', ',', ' ')
 
-    private fun cleanName(raw: String, currency: AppCurrency): String {
+    private class Cleaned(val name: String, val qty: Int?, val priceIsUnit: Boolean)
+
+    private fun cleanName(raw: String, currency: AppCurrency): Cleaned {
         var s = raw.trim()
         s = s.replace(currency.trailingRegex, "").trim().trimEnd(':', '=', '-', '.', ',', ' ')
 
         var qty: Int? = null
+        var priceIsUnit = false
+        val unitQty = TRAILING_QTY_X.find(s)
         val qtyMatch = QTY_TIMES_UNIT.find(s)
-        if (qtyMatch != null) {
+        if (unitQty != null) {
+            // "Nasi 2 x 15.000": the printed price is for one unit
+            qty = unitQty.groupValues[1].toIntOrNull()
+            priceIsUnit = true
+            s = s.substring(0, unitQty.range.first).trim()
+        } else if (qtyMatch != null) {
             qty = qtyMatch.groupValues[1].toIntOrNull()
             s = s.substring(0, qtyMatch.range.first).trim()
         } else {
@@ -335,8 +380,13 @@ object ReceiptParser {
         }
 
         s = s.trim().trimStart('*', '-', '.', '#', ' ').trimEnd(':', '-', ' ')
-        val q = qty
-        return if (q != null && q > 1 && !LEADING_QTY.containsMatchIn(s)) "${q}x $s" else s
+        // Leading quantity: "2x Nasi" or "2 Nasi"
+        val lead = LEADING_QTY_X.find(s) ?: LEADING_QTY_BARE.find(s)
+        if (lead != null) {
+            qty = lead.groupValues[1].toIntOrNull()?.takeIf { it in 1..999 } ?: qty
+            s = s.substring(lead.range.last + 1).trim()
+        }
+        return Cleaned(s, qty?.takeIf { it >= 1 }, priceIsUnit)
     }
 
     private fun classify(name: String): Kind {

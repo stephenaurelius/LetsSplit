@@ -15,9 +15,14 @@ data class Person(val id: Int, val name: String)
 data class BillItem(
     val id: Long,
     val name: String,
+    /** Line total (unit price x qty). */
     val price: Double,
     val assignees: Set<Int> = emptySet(),
-)
+    val qty: Int = 1,
+) {
+    val unitPrice: Double get() = if (qty > 1) price / qty else price
+    val label: String get() = if (qty > 1) "${qty}x $name" else name
+}
 
 /** Tax, service charge or discount (negative). Shared proportionally. */
 @Serializable
