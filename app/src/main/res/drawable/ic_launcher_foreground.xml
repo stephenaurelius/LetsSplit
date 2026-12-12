@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Receipt -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M38,30 H70 Q72,30 72,32 V78 L68,75 L64,78 L60,75 L56,78 L52,75 L48,78 L44,75 L40,78 L36,75 V32 Q36,30 38,30 Z" />
+    <!-- Lines -->
+    <path android:fillColor="#10B981" android:pathData="M42,39 H66 V42 H42 Z" />
+    <path android:fillColor="#10B981" android:pathData="M42,47 H60 V50 H42 Z" />
+    <path android:fillColor="#10B981" android:pathData="M42,55 H66 V58 H42 Z" />
+    <!-- Split marker -->
+    <path android:fillColor="#10B981" android:pathData="M53,63 H55 V71 H53 Z" />
+</vector>

@@ -1,0 +1,57 @@
+package com.letssplit.app.model
+
+import kotlinx.serialization.Serializable
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
+import kotlin.math.abs
+import kotlin.math.round
+
+@Serializable
+data class Person(val id: Int, val name: String)
+
+@Serializable
+data class BillItem(
+    val id: Long,
+    val name: String,
+    val price: Double,
+    val assignees: Set<Int> = emptySet(),
+)
+
+/** Tax, service charge or discount (negative). Shared proportionally. */
+@Serializable
+data class Charge(val id: Long, val name: String, val amount: Double)
+
+@Serializable
+data class Bill(
+    val id: String = UUID.randomUUID().toString(),
+    val title: String = "",
+    val createdAt: Long = System.currentTimeMillis(),
+    val people: List<Person> = emptyList(),
+    val items: List<BillItem> = emptyList(),
+    val charges: List<Charge> = emptyList(),
+    val receiptTotal: Double? = null,
+    val currencyCode: String = AppCurrency.DEFAULT.code,
+) {
+    val currency: AppCurrency
+        get() = AppCurrency.fromCode(currencyCode)
+
+    val usesDecimals: Boolean
+        get() = currency.decimals > 0 || (items.map { it.price } + charges.map { it.amount })
+            .any { abs(it - round(it)) > 0.001 }
+
+    val displayTitle: String
+        get() = title.ifBlank { defaultTitle(createdAt) }
+}
+
+const val MAX_PEOPLE = 20
+
+fun defaultPersonName(index: Int): String =
+    if (index < 26) "Person ${'A' + index}" else "Person ${index + 1}"
+
+fun defaultTitle(time: Long): String =
+    "Bill · " + SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(time))
+
+fun formatDate(time: Long): String =
+    SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()).format(Date(time))
