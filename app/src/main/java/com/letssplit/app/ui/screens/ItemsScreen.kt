@@ -277,7 +277,7 @@ private fun ItemCard(
             Modifier.fillMaxWidth().clickable(onClick = onEdit).padding(vertical = 2.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            Text(item.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text("${item.qty}x ${item.name}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(12.dp))
             Text(
                 Money.format(item.price, decimals, currency),
