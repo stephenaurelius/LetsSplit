@@ -259,14 +259,18 @@ object ReceiptParser {
     private fun groupIntoRows(lines: List<Line>): List<String> {
         if (lines.isEmpty()) return emptyList()
         val sorted = lines.sortedBy { (it.top + it.bottom) / 2 }
+        // Tilted or multi-line OCR boxes can be very tall; cap heights at the typical line height
+        // so one tall box cannot pull every row below it into a single row.
+        val heights = lines.map { max(1, it.bottom - it.top) }.sorted()
+        val cap = heights[heights.size / 2] * 1.5
         val rows = mutableListOf<MutableList<Line>>()
         for (line in sorted) {
             val center = (line.top + line.bottom) / 2.0
-            val height = max(1, line.bottom - line.top).toDouble()
+            val height = minOf(max(1, line.bottom - line.top).toDouble(), cap)
             val row = rows.lastOrNull()
             if (row != null) {
                 val rowCenter = row.map { (it.top + it.bottom) / 2.0 }.average()
-                val rowHeight = row.map { (it.bottom - it.top).toDouble() }.average()
+                val rowHeight = row.map { minOf((it.bottom - it.top).toDouble(), cap) }.average()
                 if (abs(center - rowCenter) < max(height, rowHeight) * 0.5) {
                     row.add(line)
                     continue

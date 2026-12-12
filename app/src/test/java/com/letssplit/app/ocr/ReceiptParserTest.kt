@@ -82,6 +82,15 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun tallOcrBoxDoesNotMergeRows() {
+        val lines = rows("Nasi Goreng 35.000", "Es Teh 8.000", "Mie Ayam 20.000", "Subtotal 63.000", "Total 63.000") +
+            Line("Eat-In", 0, 400, 0)
+        val r = ReceiptParser.parse(lines)
+        assertEquals(3, r.items.size)
+        assertEquals(63_000.0, r.total!!, 0.001)
+    }
+
+    @Test
     fun headerAndAddressAreIgnored() {
         val r = ReceiptParser.parse(
             rows(*header, "Nasi Goreng 35.000", "Es Teh 8.000", "Subtotal 43.000", "Total 43.000")
