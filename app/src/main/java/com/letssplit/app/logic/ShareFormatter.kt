@@ -35,7 +35,6 @@ object ShareFormatter {
             appendLine()
             for (a in transferTo) {
                 appendLine("\u2022 *${a.bank}*")
-                appendLine()
                 appendLine(if (a.holder.isNotBlank()) "${a.holder.uppercase()} - ${a.number}" else a.number)
                 appendLine()
             }
