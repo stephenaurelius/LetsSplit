@@ -36,7 +36,7 @@ class SplitCalculatorTest {
                 com.letssplit.app.model.BankAccount(holder = "X", bank = "Hidden", number = "999", includeInShare = false),
             ),
         )
-        assertEquals(true, text.contains("Transfer to") && text.contains("BCA") && text.contains("123456") && text.contains("Stephen"))
+        assertEquals(true, text.contains("Transfer to") && text.contains("BCA") && text.contains("123456") && text.contains("STEPHEN - 123456"))
         assertEquals(false, text.contains("Hidden"))
     }
 }

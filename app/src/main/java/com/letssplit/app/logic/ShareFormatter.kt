@@ -32,11 +32,13 @@ object ShareFormatter {
         val transferTo = accounts.filter { it.includeInShare }
         if (transferTo.isNotEmpty()) {
             appendLine("\uD83C\uDFE6 *Transfer to:*")
-            for (a in transferTo) {
-                appendLine("   \u2022 ${a.bank} \u2014 *${a.number}*")
-                if (a.holder.isNotBlank()) appendLine("     a/n ${a.holder}")
-            }
             appendLine()
+            for (a in transferTo) {
+                appendLine("*${a.bank}*")
+                appendLine()
+                appendLine(if (a.holder.isNotBlank()) "${a.holder.uppercase()} - ${a.number}" else a.number)
+                appendLine()
+            }
         }
         append("_Split with Let's Split_")
     }

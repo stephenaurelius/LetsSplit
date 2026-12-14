@@ -3,6 +3,7 @@ package com.letssplit.app.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -232,15 +233,17 @@ fun PeopleDialog(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    LazyColumn(Modifier.heightIn(max = 280.dp)) {
+                    LazyColumn(Modifier.heightIn(max = 280.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(saved, key = { it.id }) { c ->
                             Column(
                                 Modifier.fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
                                     .clickable {
                                         people[index] = PersonDraft(c.name.take(24), c.phone)
                                         pickFor = null
                                     }
-                                    .padding(vertical = 10.dp),
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
                             ) {
                                 Text(c.name, style = MaterialTheme.typography.titleMedium)
                                 if (c.phone.isNotBlank()) {
@@ -304,7 +307,17 @@ fun PeopleDialog(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     itemsIndexed(people) { i, p ->
-                        Column {
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
+                                .padding(12.dp),
+                        ) {
+                            Text(
+                                "Person ${i + 1}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Avatar(p.name.ifBlank { defaultPersonName(i) }, i)
                                 Spacer(Modifier.width(12.dp))
@@ -334,7 +347,7 @@ fun PeopleDialog(
                                     keyboardType = KeyboardType.Phone,
                                     imeAction = ImeAction.Next,
                                 ),
-                                modifier = Modifier.fillMaxWidth().padding(start = 48.dp, top = 6.dp),
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                             )
                         }
                     }
