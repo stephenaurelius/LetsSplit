@@ -2,6 +2,7 @@ package com.letssplit.app.logic
 
 import android.content.Context
 import android.content.Intent
+import com.letssplit.app.model.BankAccount
 import com.letssplit.app.model.Bill
 import com.letssplit.app.model.formatDate
 import kotlin.math.abs
@@ -11,7 +12,7 @@ import kotlin.math.abs
  * readable everywhere, copy-paste friendly, and each friend can find their name fast.
  */
 object ShareFormatter {
-    fun format(bill: Bill, result: SplitResult): String = buildString {
+    fun format(bill: Bill, result: SplitResult, accounts: List<BankAccount> = emptyList()): String = buildString {
         val dec = bill.usesDecimals
         appendLine("🧾 *${bill.displayTitle}*")
         appendLine("${formatDate(bill.createdAt)} · ${bill.people.size} people")
@@ -28,6 +29,15 @@ object ShareFormatter {
             appendLine()
         }
         appendLine("💰 *Total: ${Money.format(result.grandTotal, dec, bill.currency)}*")
+        val transferTo = accounts.filter { it.includeInShare }
+        if (transferTo.isNotEmpty()) {
+            appendLine("\uD83C\uDFE6 *Transfer to:*")
+            for (a in transferTo) {
+                appendLine("   \u2022 ${a.bank} \u2014 *${a.number}*")
+                if (a.holder.isNotBlank()) appendLine("     a/n ${a.holder}")
+            }
+            appendLine()
+        }
         append("_Split with Let's Split_")
     }
 

@@ -16,12 +16,15 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Remove
@@ -29,6 +32,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -63,6 +67,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.letssplit.app.logic.Money
 import com.letssplit.app.model.MAX_PEOPLE
 import com.letssplit.app.model.AppCurrency
+import com.letssplit.app.model.PersonDraft
+import com.letssplit.app.model.SavedContact
 import com.letssplit.app.model.defaultPersonName
 import com.letssplit.app.ui.theme.Brand
 
@@ -191,18 +197,75 @@ fun PersonChip(label: String, selected: Boolean, color: Color, onClick: () -> Un
     }
 }
 
-/** Step 2 pop-up: number of people + names. */
+/** Step 2 pop-up: number of people + names (typed, saved or from the phone contacts). */
 @Composable
 fun PeopleDialog(
-    initial: List<String>,
+    initial: List<PersonDraft>,
+    saved: List<SavedContact>,
     onDismiss: () -> Unit,
-    onConfirm: (List<String>) -> Unit,
+    onConfirm: (List<PersonDraft>) -> Unit,
 ) {
-    val names = remember {
-        mutableStateListOf<String>().apply {
-            addAll(if (initial.isEmpty()) listOf(defaultPersonName(0), defaultPersonName(1)) else initial)
+    val people = remember {
+        mutableStateListOf<PersonDraft>().apply {
+            addAll(
+                if (initial.isEmpty()) listOf(PersonDraft(defaultPersonName(0)), PersonDraft(defaultPersonName(1)))
+                else initial
+            )
         }
     }
+    var pickFor by remember { mutableStateOf<Int?>(null) }
+    val openPhoneBook = rememberPhoneContactPicker { name, phone ->
+        pickFor?.let { i -> if (i in people.indices) people[i] = PersonDraft(name.take(24), phone) }
+        pickFor = null
+    }
+
+    pickFor?.let { index ->
+        AlertDialog(
+            onDismissRequest = { pickFor = null },
+            title = { Text("Choose a person") },
+            text = {
+                Column {
+                    if (saved.isEmpty()) {
+                        Text(
+                            "No saved people yet. People you type in are saved automatically.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    LazyColumn(Modifier.heightIn(max = 280.dp)) {
+                        items(saved, key = { it.id }) { c ->
+                            Column(
+                                Modifier.fillMaxWidth()
+                                    .clickable {
+                                        people[index] = PersonDraft(c.name.take(24), c.phone)
+                                        pickFor = null
+                                    }
+                                    .padding(vertical = 10.dp),
+                            ) {
+                                Text(c.name, style = MaterialTheme.typography.titleMedium)
+                                if (c.phone.isNotBlank()) {
+                                    Text(
+                                        c.phone,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = { openPhoneBook() }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Outlined.Contacts, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Pick from phone contacts")
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { pickFor = null }) { Text("Cancel") } },
+        )
+    }
+
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             shape = RoundedCornerShape(28.dp),
@@ -213,7 +276,7 @@ fun PeopleDialog(
                 Text("Who's splitting?", style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Set how many people and name them if you like.",
+                    "Type names, or pick saved people and phone contacts with the contacts button.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -221,46 +284,63 @@ fun PeopleDialog(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("People", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     FilledTonalIconButton(
-                        onClick = { names.removeAt(names.lastIndex) },
-                        enabled = names.size > 2,
+                        onClick = { people.removeAt(people.lastIndex) },
+                        enabled = people.size > 2,
                     ) { Icon(Icons.Rounded.Remove, "Fewer people") }
                     Text(
-                        "${names.size}",
+                        "${people.size}",
                         style = MaterialTheme.typography.titleLarge,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.width(44.dp),
                     )
                     FilledTonalIconButton(
-                        onClick = { names.add(defaultPersonName(names.size)) },
-                        enabled = names.size < MAX_PEOPLE,
+                        onClick = { people.add(PersonDraft(defaultPersonName(people.size))) },
+                        enabled = people.size < MAX_PEOPLE,
                     ) { Icon(Icons.Rounded.Add, "More people") }
                 }
                 Spacer(Modifier.height(16.dp))
                 LazyColumn(
-                    modifier = Modifier.heightIn(max = 300.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.heightIn(max = 340.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    itemsIndexed(names) { i, name ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Avatar(name.ifBlank { defaultPersonName(i) }, i)
-                            Spacer(Modifier.width(12.dp))
+                    itemsIndexed(people) { i, p ->
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Avatar(p.name.ifBlank { defaultPersonName(i) }, i)
+                                Spacer(Modifier.width(12.dp))
+                                OutlinedTextField(
+                                    value = p.name,
+                                    onValueChange = { people[i] = p.copy(name = it.take(24)) },
+                                    singleLine = true,
+                                    placeholder = { Text(defaultPersonName(i)) },
+                                    shape = RoundedCornerShape(14.dp),
+                                    keyboardOptions = KeyboardOptions(
+                                        capitalization = KeyboardCapitalization.Words,
+                                        imeAction = ImeAction.Next,
+                                    ),
+                                    modifier = Modifier.weight(1f),
+                                )
+                                IconButton(onClick = { pickFor = i }) {
+                                    Icon(Icons.Outlined.Contacts, "Choose from contacts")
+                                }
+                            }
                             OutlinedTextField(
-                                value = name,
-                                onValueChange = { names[i] = it.take(24) },
+                                value = p.phone,
+                                onValueChange = { people[i] = p.copy(phone = it.filter { ch -> ch.isDigit() || ch in "+- ()" }.take(20)) },
                                 singleLine = true,
-                                placeholder = { Text(defaultPersonName(i)) },
+                                label = { Text("Phone (optional)") },
                                 shape = RoundedCornerShape(14.dp),
                                 keyboardOptions = KeyboardOptions(
-                                    capitalization = KeyboardCapitalization.Words,
+                                    keyboardType = KeyboardType.Phone,
                                     imeAction = ImeAction.Next,
                                 ),
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.fillMaxWidth().padding(start = 48.dp, top = 6.dp),
                             )
                         }
                     }
                 }
                 Spacer(Modifier.height(24.dp))
-                PrimaryButton("Continue", onClick = { onConfirm(names.toList()) })
+                PrimaryButton("Continue", onClick = { onConfirm(people.toList()) })
             }
         }
     }

@@ -151,6 +151,7 @@ fun HistoryDetailScreen(vm: SplitViewModel, billId: String, onBack: () -> Unit) 
     val bill = history.firstOrNull { it.id == billId }
     val context = LocalContext.current
     var confirmDelete by remember { mutableStateOf(false) }
+    val profile by vm.profile.collectAsStateWithLifecycle()
 
     if (bill == null) {
         Box(Modifier.fillMaxSize())
@@ -179,7 +180,7 @@ fun HistoryDetailScreen(vm: SplitViewModel, billId: String, onBack: () -> Unit) 
                     PrimaryButton(
                         "Share again",
                         icon = Icons.Outlined.Share,
-                        onClick = { ShareFormatter.share(context, ShareFormatter.format(bill, result)) },
+                        onClick = { ShareFormatter.share(context, ShareFormatter.format(bill, result, profile.accounts)) },
                     )
                 }
             }

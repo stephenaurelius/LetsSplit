@@ -6,11 +6,16 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.letssplit.app.data.HistoryRepository
+import com.letssplit.app.data.ProfileRepository
 import com.letssplit.app.model.AppCurrency
 import com.letssplit.app.model.Bill
 import com.letssplit.app.model.BillItem
 import com.letssplit.app.model.Charge
+import com.letssplit.app.model.BankAccount
 import com.letssplit.app.model.Person
+import com.letssplit.app.model.PersonDraft
+import com.letssplit.app.model.Profile
+import com.letssplit.app.model.SavedContact
 import com.letssplit.app.model.defaultPersonName
 import com.letssplit.app.ocr.ReceiptScanner
 import kotlinx.coroutines.CancellationException
@@ -33,6 +38,14 @@ class SplitViewModel(app: Application) : AndroidViewModel(app) {
 
     private val repo = HistoryRepository(app)
     val history: StateFlow<List<Bill>> = repo.history
+
+    private val profileRepo = ProfileRepository(app)
+    val profile: StateFlow<Profile> = profileRepo.profile
+
+    fun saveContact(contact: SavedContact) = profileRepo.saveContact(contact)
+    fun deleteContact(id: String) = profileRepo.deleteContact(id)
+    fun saveAccount(account: BankAccount) = profileRepo.saveAccount(account)
+    fun deleteAccount(id: String) = profileRepo.deleteAccount(id)
 
     private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
@@ -114,8 +127,14 @@ class SplitViewModel(app: Application) : AndroidViewModel(app) {
     fun openPeopleDialog() = _state.update { it.copy(showPeopleDialog = true) }
     fun closePeopleDialog() = _state.update { it.copy(showPeopleDialog = false) }
 
-    fun setPeople(names: List<String>) {
-        val people = names.mapIndexed { i, n -> Person(i, n.trim().ifBlank { defaultPersonName(i) }) }
+    fun setPeople(drafts: List<PersonDraft>) {
+        val people = drafts.mapIndexed { i, d ->
+            Person(i, d.name.trim().ifBlank { defaultPersonName(i) }, d.phone.trim())
+        }
+        // Remember real names (not the "Person A" placeholders) for next time
+        drafts.forEachIndexed { i, d ->
+            if (d.name.isNotBlank() && d.name.trim() != defaultPersonName(i)) profileRepo.upsertContact(d.name, d.phone)
+        }
         val valid = people.map { it.id }.toSet()
         _state.update { s ->
             s.copy(

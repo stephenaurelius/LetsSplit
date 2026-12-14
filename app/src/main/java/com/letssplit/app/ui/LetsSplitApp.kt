@@ -15,12 +15,14 @@ import com.letssplit.app.ui.screens.HistoryDetailScreen
 import com.letssplit.app.ui.screens.HistoryScreen
 import com.letssplit.app.ui.screens.HomeScreen
 import com.letssplit.app.ui.screens.ItemsScreen
+import com.letssplit.app.ui.screens.ProfileScreen
 import com.letssplit.app.ui.screens.SummaryScreen
 
 private object Routes {
     const val HOME = "home"
     const val ITEMS = "items"
     const val SUMMARY = "summary"
+    const val PROFILE = "profile"
     const val HISTORY = "history"
     const val HISTORY_DETAIL = "history/{id}"
 }
@@ -47,6 +49,7 @@ fun LetsSplitApp() {
             HomeScreen(
                 vm = vm,
                 onOpenHistory = { nav.navigate(Routes.HISTORY) },
+                onOpenProfile = { nav.navigate(Routes.PROFILE) },
                 onPeopleConfirmed = { nav.navigate(Routes.ITEMS) { launchSingleTop = true } },
             )
         }
@@ -63,6 +66,9 @@ fun LetsSplitApp() {
                 onBack = { nav.safePop() },
                 onFinished = { nav.popBackStack(Routes.HOME, inclusive = false) },
             )
+        }
+        composable(Routes.PROFILE) {
+            ProfileScreen(vm = vm, onBack = { nav.safePop() })
         }
         composable(Routes.HISTORY) {
             HistoryScreen(

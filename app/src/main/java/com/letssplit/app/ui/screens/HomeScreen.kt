@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoLibrary
@@ -59,6 +60,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.letssplit.app.model.PersonDraft
 import com.letssplit.app.ui.SplitViewModel
 import com.letssplit.app.ui.components.PeopleDialog
 import com.letssplit.app.ui.components.PrimaryButton
@@ -69,10 +71,12 @@ import java.io.File
 fun HomeScreen(
     vm: SplitViewModel,
     onOpenHistory: () -> Unit,
+    onOpenProfile: () -> Unit,
     onPeopleConfirmed: () -> Unit,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
+    val profile by vm.profile.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     var showSheet by remember { mutableStateOf(false) }
@@ -102,6 +106,9 @@ fun HomeScreen(
                         style = MaterialTheme.typography.headlineMedium,
                         modifier = Modifier.weight(1f),
                     )
+                    IconButton(onClick = onOpenProfile) {
+                        Icon(Icons.Outlined.AccountCircle, contentDescription = "Profile")
+                    }
                     IconButton(onClick = onOpenHistory) {
                         Icon(Icons.Outlined.History, contentDescription = "History")
                     }
@@ -225,10 +232,11 @@ fun HomeScreen(
 
     if (state.showPeopleDialog) {
         PeopleDialog(
-            initial = state.bill.people.map { it.name },
+            initial = state.bill.people.map { PersonDraft(it.name, it.phone) },
+            saved = profile.contacts,
             onDismiss = vm::closePeopleDialog,
-            onConfirm = { names ->
-                vm.setPeople(names)
+            onConfirm = { drafts ->
+                vm.setPeople(drafts)
                 onPeopleConfirmed()
             },
         )

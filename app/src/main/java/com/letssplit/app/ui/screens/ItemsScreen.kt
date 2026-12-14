@@ -51,6 +51,7 @@ import com.letssplit.app.model.AppCurrency
 import com.letssplit.app.model.BillItem
 import com.letssplit.app.model.Charge
 import com.letssplit.app.model.Person
+import com.letssplit.app.model.PersonDraft
 import com.letssplit.app.ui.SplitViewModel
 import com.letssplit.app.ui.components.EntryDialog
 import com.letssplit.app.ui.components.PeopleDialog
@@ -65,6 +66,7 @@ import kotlin.math.abs
 @Composable
 fun ItemsScreen(vm: SplitViewModel, onBack: () -> Unit, onDone: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val profile by vm.profile.collectAsStateWithLifecycle()
     val bill = state.bill
     val dec = bill.usesDecimals
     val cur = bill.currency
@@ -256,7 +258,8 @@ fun ItemsScreen(vm: SplitViewModel, onBack: () -> Unit, onDone: () -> Unit) {
 
     if (state.showPeopleDialog) {
         PeopleDialog(
-            initial = bill.people.map { it.name },
+            initial = bill.people.map { PersonDraft(it.name, it.phone) },
+            saved = profile.contacts,
             onDismiss = vm::closePeopleDialog,
             onConfirm = vm::setPeople,
         )

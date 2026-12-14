@@ -9,7 +9,7 @@ import kotlin.math.abs
 import kotlin.math.round
 
 @Serializable
-data class Person(val id: Int, val name: String)
+data class Person(val id: Int, val name: String, val phone: String = "")
 
 @Serializable
 data class BillItem(

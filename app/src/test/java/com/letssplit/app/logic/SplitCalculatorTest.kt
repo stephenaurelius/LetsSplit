@@ -24,4 +24,19 @@ class SplitCalculatorTest {
         val r = SplitCalculator.compute(Bill(people = people, items = listOf(item)))
         assertEquals(45000.0, r.shares[0].itemsSubtotal, 0.001)
     }
+
+    @Test
+    fun shareTextListsTransferAccounts() {
+        val item = BillItem(1, "Tea", 10000.0, setOf(0, 1))
+        val bill = Bill(people = people, items = listOf(item))
+        val text = ShareFormatter.format(
+            bill, SplitCalculator.compute(bill),
+            listOf(
+                com.letssplit.app.model.BankAccount(holder = "Stephen", bank = "BCA", number = "123456"),
+                com.letssplit.app.model.BankAccount(holder = "X", bank = "Hidden", number = "999", includeInShare = false),
+            ),
+        )
+        assertEquals(true, text.contains("Transfer to") && text.contains("BCA") && text.contains("123456") && text.contains("Stephen"))
+        assertEquals(false, text.contains("Hidden"))
+    }
 }

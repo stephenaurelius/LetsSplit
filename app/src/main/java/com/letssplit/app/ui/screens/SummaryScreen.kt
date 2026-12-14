@@ -76,6 +76,7 @@ fun SummaryScreen(vm: SplitViewModel, onBack: () -> Unit, onFinished: () -> Unit
     val bill = state.bill
     val result = remember(bill) { SplitCalculator.compute(bill) }
     val context = LocalContext.current
+    val profile by vm.profile.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -97,7 +98,7 @@ fun SummaryScreen(vm: SplitViewModel, onBack: () -> Unit, onFinished: () -> Unit
                             "Share",
                             icon = Icons.Outlined.Share,
                             modifier = Modifier.weight(1f),
-                            onClick = { ShareFormatter.share(context, ShareFormatter.format(bill, result)) },
+                            onClick = { ShareFormatter.share(context, ShareFormatter.format(bill, result, profile.accounts)) },
                         )
                         PrimaryButton(
                             "Save",
