@@ -1,5 +1,11 @@
 # Let's Split
 
+<p align="center"><img src="docs/preview.jpg" alt="
+LetsSplit
+ preview" width="100%"></p>
+
+<sub>Concept preview illustration of the app.</sub>
+
 A minimalist Android app for splitting a bill: pick the currency, scan the receipt, tag who had what, and share each person's total. Tax and service charges are detected automatically and split fairly.
 
 ## Download
